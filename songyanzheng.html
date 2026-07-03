@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宋砚峥</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  background:#000; min-height:100vh;
+  display:flex; justify-content:center; align-items:center; overflow:hidden;
+}
+.phone {
+  width:390px; height:820px; max-height:98vh;
+  background:#0a0510; border-radius:46px;
+  position:relative; overflow:hidden;
+  box-shadow:0 0 0 10px #14101a, 0 0 100px rgba(120,30,180,0.28), 0 30px 80px rgba(0,0,0,0.9);
+  display:flex; flex-direction:column;
+}
+.notch { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:120px; height:28px; background:#000; border-radius:20px; z-index:100; }
+.status-bar { padding:14px 30px 6px; display:flex; justify-content:space-between; align-items:center; color:#fff; font-size:15px; font-weight:600; z-index:20; position:relative; }
+.status-bar .right { display:flex; gap:6px; align-items:center; font-size:12px; }
+.battery { width:25px; height:12px; border:1px solid rgba(255,255,255,0.6); border-radius:3px; position:relative; padding:1px; }
+.battery::after { content:''; position:absolute; right:-3px; top:3px; width:2px; height:4px; background:rgba(255,255,255,0.6); border-radius:0 1px 1px 0; }
+.battery-fill { height:100%; width:62%; background:#fff; border-radius:1px; }
+
+.nav-bar { padding:8px 16px 10px; display:flex; align-items:center; gap:12px; background:rgba(10,5,16,0.7); backdrop-filter:blur(20px); border-bottom:0.5px solid rgba(200,100,240,0.1); z-index:20; position:relative; }
+.back-btn { color:#b878ff; font-size:26px; line-height:1; cursor:pointer; display:flex; align-items:center; gap:4px; }
+.back-badge { background:#8845c4; color:#fff; font-size:11px; font-weight:600; padding:1px 6px; border-radius:10px; min-width:18px; text-align:center; box-shadow:0 0 10px rgba(180,80,240,0.5); display:none; }
+.back-badge.show { display:inline-block; animation:badge-pop 0.4s; }
+@keyframes badge-pop { 0%{transform:scale(0);} 60%{transform:scale(1.3);} 100%{transform:scale(1);} }
+.contact { flex:1; display:flex; flex-direction:column; align-items:center; }
+.avatar-wrap { position:relative; width:36px; height:36px; margin-bottom:2px; }
+.avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#2a1a3a,#5a2a6a); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:500; border:0.5px solid rgba(200,140,255,0.3); position:relative; z-index:2; }
+.avatar-halo { position:absolute; inset:-6px; border-radius:50%; background:radial-gradient(circle, rgba(200,80,255,0.4), transparent 70%); opacity:0; z-index:1; }
+.avatar-halo.pulse { animation:halo-breathe 1.2s ease-in-out infinite; }
+@keyframes halo-breathe { 0%,100%{opacity:0.2; transform:scale(0.95);} 50%{opacity:0.8; transform:scale(1.1);} }
+.contact-name { color:#fff; font-size:11px; font-weight:500; }
+.facetime { color:#b878ff; font-size:20px; cursor:pointer; }
+
+.chat-container { flex:1; position:relative; overflow:hidden; background:#0a0510; }
+#ecg-bg { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+.veil-purple { position:absolute; inset:0; z-index:2; pointer-events:none; background:radial-gradient(ellipse at center, transparent 40%, rgba(40,10,60,0.5) 100%); opacity:0.4; transition:opacity 0.8s; }
+.dim-layer { position:absolute; inset:0; z-index:4; pointer-events:none; background:rgba(0,0,0,0.5); opacity:0; transition:opacity 0.8s; }
+.dim-layer.on { opacity:1; }
+
+#chat-area { position:relative; z-index:5; height:100%; padding:14px 12px 8px; overflow-y:auto; display:flex; flex-direction:column; gap:3px; scroll-behavior:smooth; }
+#chat-area::-webkit-scrollbar { display:none; }
+.timestamp { color:rgba(220,180,240,0.55); font-size:11px; text-align:center; margin:10px 0 6px; font-weight:500; letter-spacing:0.5px; }
+.timestamp b { color:rgba(255,255,255,0.85); font-weight:600; }
+.msg-time { color:rgba(220,180,240,0.4); font-size:9px; text-align:center; margin:4px 0 2px; font-family:monospace; letter-spacing:0.5px; }
+
+.msg-row { display:flex; opacity:0; transform:translateY(8px) scale(0.96); transition:opacity 0.35s, transform 0.4s cubic-bezier(0.2,0.9,0.3,1.3); max-width:80%; }
+.msg-row.show { opacity:1; transform:translateY(0) scale(1); }
+.msg-row.other { align-self:flex-start; }
+.msg-row.me { align-self:flex-end; }
+.msg-row.chen .bubble { background:rgba(60,45,80,0.85); }
+.bubble { padding:8px 13px; border-radius:19px; font-size:15.5px; line-height:1.4; color:#fff; word-wrap:break-word; letter-spacing:0.2px; backdrop-filter:blur(6px); position:relative; overflow:hidden; }
+.other .bubble { background:rgba(35,20,50,0.85); border:0.5px solid rgba(200,100,240,0.15); border-bottom-left-radius:5px; }
+.me .bubble { background:linear-gradient(180deg, rgba(180,100,230,0.88), rgba(140,60,200,0.88)); border-bottom-right-radius:5px; }
+.bubble.retracted { background:transparent; color:rgba(255,255,255,0.4); font-style:italic; font-size:12px; border:0.5px dashed rgba(255,255,255,0.2); }
+
+/* impact bleed — purple, not red */
+.bubble.bleed { background:rgba(20,8,30,0.94); border:0.5px solid rgba(160,60,220,0.4); color:rgba(240,220,255,0.98); font-size:16.5px; letter-spacing:1px; }
+.bubble.bleed::before { content:''; position:absolute; inset:0; background:radial-gradient(circle at 30% 60%, rgba(180,60,220,0) 0%, rgba(180,60,220,0) 100%); transition:background 3s ease-in-out; pointer-events:none; border-radius:inherit; }
+.bubble.bleed.bleeding::before { background:radial-gradient(circle at 30% 60%, rgba(200,80,240,0.65) 0%, rgba(140,40,200,0.35) 45%, rgba(60,10,90,0.1) 100%); }
+.bubble.bleed .txt { position:relative; z-index:1; }
+.caret { display:inline-block; width:2px; height:1.1em; background:rgba(230,180,255,0.9); vertical-align:text-bottom; margin-left:1px; animation:caret-blink 0.7s infinite; }
+@keyframes caret-blink { 0%,50%{opacity:1;} 51%,100%{opacity:0;} }
+
+.typing { align-self:flex-start; background:rgba(35,20,50,0.85); padding:12px 15px; border-radius:20px 20px 20px 5px; display:none; gap:4px; margin-top:2px; border:0.5px solid rgba(200,100,240,0.15); }
+.typing.active { display:flex; }
+.typing span { width:7px; height:7px; background:rgba(220,180,240,0.6); border-radius:50%; animation:bounce 1.3s infinite; }
+.typing span:nth-child(2) { animation-delay:0.15s; }
+.typing span:nth-child(3) { animation-delay:0.3s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0); opacity:0.5;} 30%{transform:translateY(-5px); opacity:1;} }
+.read-indicator { align-self:flex-end; color:rgba(220,180,240,0.55); font-size:11px; margin:-1px 4px 4px 0; font-weight:500; }
+
+/* cards */
+.photo-card { width:200px; height:130px; border-radius:14px; background:linear-gradient(135deg,#1a0820,#3a1540); display:flex; flex-direction:column; align-items:center; justify-content:center; color:rgba(220,180,240,0.7); cursor:pointer; position:relative; overflow:hidden; border:0.5px solid rgba(200,100,240,0.2); }
+.photo-card::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.5)); }
+.photo-icon { font-size:32px; opacity:0.5; position:relative; }
+.photo-name { font-size:11px; margin-top:6px; font-family:monospace; position:relative; z-index:1; }
+.photo-card.opened .photo-icon::after { content:'江面很静，霓虹倒进水里'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:rgba(240,220,255,0.85); font-family:sans-serif; background:rgba(0,0,0,0.4); padding:20px; }
+
+.voice-card { display:flex; align-items:center; gap:10px; padding:4px 6px; cursor:pointer; }
+.voice-play { width:26px; height:26px; border-radius:50%; background:rgba(200,100,240,0.25); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; }
+.voice-wave { display:flex; gap:2px; align-items:center; height:20px; }
+.voice-wave i { width:2px; background:rgba(220,180,240,0.6); border-radius:1px; display:block; animation:wave-idle 1.5s infinite; }
+@keyframes wave-idle { 0%,100%{height:4px;} 50%{height:14px;} }
+.voice-dur { font-size:12px; color:rgba(220,180,240,0.7); font-family:monospace; }
+
+.location-card { width:220px; border-radius:12px; overflow:hidden; border:0.5px solid rgba(200,100,240,0.2); }
+.location-map { height:90px; background:linear-gradient(180deg, rgba(50,20,70,0.5), rgba(80,30,110,0.7)), repeating-linear-gradient(45deg, rgba(200,100,240,0.08) 0, rgba(200,100,240,0.08) 1px, transparent 1px, transparent 12px), repeating-linear-gradient(-45deg, rgba(200,100,240,0.08) 0, rgba(200,100,240,0.08) 1px, transparent 1px, transparent 12px); display:flex; align-items:center; justify-content:center; font-size:22px; color:rgba(200,120,240,0.8); }
+.location-info { padding:8px 12px; background:rgba(20,10,30,0.9); color:#fff; font-size:13px; }
+.location-info .addr { font-size:11px; color:rgba(220,180,240,0.55); margin-top:2px; font-family:monospace; }
+
+/* choice bar */
+.choice-bar { padding:10px 12px 26px; background:rgba(10,5,16,0.92); backdrop-filter:blur(24px); border-top:0.5px solid rgba(200,100,240,0.15); display:flex; flex-direction:column; gap:6px; min-height:100px; z-index:20; position:relative; }
+.choice-hint { color:rgba(220,180,240,0.45); font-size:10px; font-family:monospace; letter-spacing:1.5px; text-align:center; margin-bottom:2px; }
+.choice-btn { background:rgba(255,255,255,0.04); border:0.5px solid rgba(200,100,240,0.28); color:#fff; padding:10px 14px; border-radius:14px; font-size:14.5px; text-align:left; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:all 0.2s; font-family:inherit; opacity:0; transform:translateY(8px); animation:choice-in 0.4s forwards; }
+.choice-btn:nth-child(2) { animation-delay:0.05s; }
+.choice-btn:nth-child(3) { animation-delay:0.1s; }
+@keyframes choice-in { to { opacity:1; transform:translateY(0); } }
+.choice-btn:hover, .choice-btn:active { background:rgba(180,80,240,0.15); border-color:rgba(220,120,255,0.6); }
+.choice-btn .tag { color:rgba(220,180,240,0.45); font-size:10px; font-family:monospace; letter-spacing:0.5px; margin-left:8px; flex-shrink:0; }
+.choice-btn.silence { font-style:italic; color:rgba(255,255,255,0.55); }
+.waiting { color:rgba(220,180,240,0.35); font-size:12px; text-align:center; padding:24px 0; font-family:monospace; letter-spacing:2px; }
+
+/* tremble — 短促身体一下 */
+@keyframes tremble {
+  0%,100% { transform:translate(0,0); }
+  20% { transform:translate(-2px, 1.5px); }
+  40% { transform:translate(2px, -1px); }
+  60% { transform:translate(-1.5px, -1.5px); }
+  80% { transform:translate(1.5px, 1px); }
+}
+.trembling { animation:tremble 0.12s linear 2; }
+
+/* SenYu notif — blue drop from top */
+.senyu-notif { position:absolute; top:46px; left:50%; transform:translateX(-50%) translateY(-160px); width:92%; background:rgba(30,40,60,0.92); backdrop-filter:blur(30px); border:0.5px solid rgba(120,180,255,0.28); border-radius:18px; padding:10px 14px; color:#fff; z-index:50; box-shadow:0 10px 40px rgba(20,40,80,0.5), 0 0 30px rgba(80,140,255,0.2); transition:transform 0.55s cubic-bezier(0.16,1,0.3,1); display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+.senyu-notif.show { transform:translateX(-50%) translateY(0); }
+.senyu-icon { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#4a7fbc,#2a5090); display:flex; align-items:center; justify-content:center; color:#fff; font-size:15px; font-weight:500; flex-shrink:0; }
+.senyu-content { flex:1; min-width:0; }
+.senyu-title { font-size:13px; font-weight:600; display:flex; justify-content:space-between; align-items:baseline; }
+.senyu-title span { font-weight:400; color:rgba(180,200,230,0.6); font-size:11px; }
+.senyu-body { font-size:13px; margin-top:2px; color:rgba(220,230,245,0.95); }
+
+/* SenYu stacked popup (final act) — white iOS notification style, but cold */
+.msg-popup { position:absolute; left:10px; right:10px; background:rgba(240,245,252,0.98); color:#0a0d14; border-radius:14px; padding:11px 14px; box-shadow:0 15px 40px rgba(0,0,0,0.75), 0 0 30px rgba(80,140,255,0.15); transform:translateY(-160px); opacity:0; transition:transform 0.5s cubic-bezier(0.18,0.89,0.32,1.28), opacity 0.4s; z-index:80; pointer-events:none; }
+.msg-popup.drop { transform:translateY(0); opacity:1; }
+.popup-hdr { display:flex; justify-content:space-between; font-size:11px; color:#5a6270; margin-bottom:3px; font-weight:600; }
+.popup-hdr .app { display:flex; align-items:center; gap:5px; }
+.popup-hdr .app::before { content:''; width:12px; height:12px; border-radius:3px; background:linear-gradient(135deg,#4a7fbc,#2a5090); display:inline-block; }
+.popup-body { font-size:14.5px; font-weight:500; color:#0a0d14; letter-spacing:0.02em; line-height:1.4; }
+
+/* location share modal */
+.share-modal-bg { position:absolute; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(3px); z-index:400; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+.share-modal-bg.show { opacity:1; pointer-events:auto; }
+.share-modal { width:80%; max-width:280px; background:rgba(20,15,30,0.98); backdrop-filter:blur(20px); border:0.5px solid rgba(200,100,240,0.2); border-radius:14px; padding:22px 18px 14px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.85); transform:scale(0.9); transition:transform 0.35s cubic-bezier(0.175,0.885,0.32,1.275); }
+.share-modal-bg.show .share-modal { transform:scale(1); }
+.modal-icon { width:44px; height:44px; margin:0 auto 12px; border-radius:11px; background:linear-gradient(135deg,#4a7fbc,#2a5090); display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; }
+.modal-title { font-size:14.5px; color:#e8e0f0; margin-bottom:6px; letter-spacing:0.04em; font-weight:500; }
+.modal-desc { font-size:12px; color:rgba(220,200,240,0.55); margin-bottom:18px; line-height:1.5; }
+.modal-btns { display:flex; gap:8px; }
+.modal-btn { flex:1; padding:11px; background:transparent; border:0.5px solid rgba(200,100,240,0.25); border-radius:8px; color:#c8b8dc; font-size:13px; cursor:pointer; font-family:inherit; }
+.modal-btn.primary { background:rgba(80,120,200,0.25); border-color:rgba(120,180,255,0.5); color:#dceafd; }
+.modal-btn:active { transform:scale(0.97); }
+
+/* call */
+.call-screen { position:absolute; inset:0; background:radial-gradient(circle at 50% 30%, rgba(60,30,90,0.95), rgba(10,5,16,1) 70%), #000; z-index:500; display:flex; flex-direction:column; align-items:center; padding:80px 0 60px; opacity:0; pointer-events:none; transition:opacity 0.5s; backdrop-filter:blur(40px); }
+.call-screen.show { opacity:1; pointer-events:auto; }
+.call-label { color:rgba(220,180,240,0.6); font-size:15px; margin-bottom:6px; }
+.call-name { color:#fff; font-size:34px; font-weight:300; letter-spacing:2px; margin-bottom:55px; }
+.call-avatar { width:130px; height:130px; border-radius:50%; background:linear-gradient(135deg,#2a1a3a,#5a2a6a); display:flex; align-items:center; justify-content:center; color:#fff; font-size:44px; font-weight:300; border:1px solid rgba(200,140,255,0.2); animation:call-ring 1.2s infinite; }
+@keyframes call-ring { 0%,100%{box-shadow:0 0 0 0 rgba(200,100,240,0.5);} 50%{box-shadow:0 0 0 22px rgba(200,100,240,0.03);} }
+.call-buttons { margin-top:auto; display:flex; gap:90px; justify-content:center; width:100%; padding:0 40px; }
+.call-btn { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:26px; color:#fff; position:relative; }
+.call-btn .lbl { position:absolute; bottom:-24px; font-size:12px; color:rgba(255,255,255,0.85); white-space:nowrap; }
+.decline { background:#c44060; }
+.accept { background:#34c759; animation:pulse-btn 1.4s infinite; }
+@keyframes pulse-btn { 0%,100%{transform:scale(1); box-shadow:0 0 0 0 rgba(52,199,89,0.6);} 50%{transform:scale(1.08); box-shadow:0 0 0 18px rgba(52,199,89,0);} }
+.home-indicator { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:130px; height:5px; background:rgba(255,255,255,0.4); border-radius:3px; z-index:50; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="notch"></div>
+
+  <div class="status-bar">
+    <span id="clock">--:--</span>
+    <div class="right"><span>•••• 5G</span><div class="battery"><div class="battery-fill"></div></div></div>
+  </div>
+
+  <div class="nav-bar">
+    <div class="back-btn">‹<span class="back-badge" id="back-badge">0</span></div>
+    <div class="contact">
+      <div class="avatar-wrap"><div class="avatar-halo" id="halo"></div><div class="avatar">宋</div></div>
+      <div class="contact-name">宋砚峥</div>
+    </div>
+    <div class="facetime">📞</div>
+  </div>
+
+  <div class="chat-container">
+    <canvas id="ecg-bg"></canvas>
+    <div class="veil-purple" id="veil"></div>
+    <div class="dim-layer" id="dim"></div>
+    <div id="chat-area">
+      <div class="timestamp"><b>今天</b> <span id="startTime">23:47</span></div>
+    </div>
+  </div>
+
+  <div class="choice-bar" id="choice-bar"><div class="waiting">···</div></div>
+
+  <div class="senyu-notif" id="senyu-notif">
+    <div class="senyu-icon">S</div>
+    <div class="senyu-content">
+      <div class="senyu-title">沈屿 <span>刚刚</span></div>
+      <div class="senyu-body" id="senyu-body"></div>
+    </div>
+  </div>
+
+  <div class="share-modal-bg" id="share-modal-bg">
+    <div class="share-modal">
+      <div class="modal-icon">📍</div>
+      <div class="modal-title">沈屿 申请查看你的位置</div>
+      <div class="modal-desc">"确认你到家了。"</div>
+      <div class="modal-btns">
+        <button class="modal-btn" id="modal-refuse">拒绝</button>
+        <button class="modal-btn primary" id="modal-accept">允许</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="call-screen" id="call">
+    <div class="call-label">iPhone 来电</div>
+    <div class="call-name">宋砚峥</div>
+    <div class="call-avatar">宋</div>
+    <div class="call-buttons">
+      <div class="call-btn decline" id="decline">✕<div class="lbl">拒绝</div></div>
+      <div class="call-btn accept" id="accept">📞<div class="lbl">接听</div></div>
+    </div>
+  </div>
+
+  <div class="home-indicator"></div>
+</div>
+
+<script>
+// ============ ECG BACKGROUND · PURPLE · PULSE-SWEEP ============
+const bgCanvas = document.getElementById('ecg-bg');
+const bgCtx = bgCanvas.getContext('2d');
+let bgW, bgH;
+function resizeBg() {
+  const r = bgCanvas.getBoundingClientRect();
+  bgW = bgCanvas.width = r.width;
+  bgH = bgCanvas.height = r.height;
+}
+setTimeout(resizeBg, 30);
+window.addEventListener('resize', resizeBg);
+
+const lines = [
+  { x:0, y:0.28, speed:1.6, amp:32, freq:150, offset:0,  alpha:0.32 },
+  { x:0, y:0.52, speed:2.2, amp:52, freq:118, offset:45, alpha:0.48 },
+  { x:0, y:0.76, speed:1.4, amp:24, freq:170, offset:90, alpha:0.24 },
+];
+
+let baseIntensity = 0.1;
+let currentIntensity = 0.1;
+let flatlineTimer = 0;   // when > 0, force flat lines (impact freeze)
+
+function ecgY(line, x) {
+  const ph = (x + line.offset) % line.freq;
+  const boost = 1 + currentIntensity * 5.0;
+  const amp = line.amp * boost;
+  if (ph < 5)       return -amp * 0.25;
+  else if (ph < 9)  return  amp * 0.20;
+  else if (ph < 13) return -amp * 1.20;
+  else if (ph < 17) return  amp * 0.60;
+  else if (ph < 21) return -amp * 0.15;
+  return Math.sin(x * 0.05) * (3 + currentIntensity * 10);
+}
+
+function drawBg() {
+  bgCtx.fillStyle = 'rgba(10,5,16,0.24)';
+  bgCtx.fillRect(0, 0, bgW, bgH);
+
+  const isFlat = flatlineTimer > 0;
+  if (isFlat) flatlineTimer -= 16;
+
+  lines.forEach(line => {
+    const speed = line.speed * (1 + currentIntensity * 3.5);
+    line.x += speed;
+    if (line.x > bgW) line.x = 0;
+
+    const baseAlpha = line.alpha + currentIntensity * 0.38;
+    // 紫色核心：R 从 160→230，G 从 40→80，B 从 220→255
+    const r = Math.round(160 + currentIntensity * 70);
+    const g = Math.round(40 + currentIntensity * 40);
+    const b = Math.round(220 + currentIntensity * 35);
+
+    bgCtx.strokeStyle = `rgba(${r},${g},${b},${Math.min(baseAlpha, 0.95)})`;
+    bgCtx.lineWidth = 1.8 + currentIntensity * 4.2;
+    bgCtx.shadowBlur = 10 + currentIntensity * 32;
+    bgCtx.shadowColor = `rgba(${r+20},${g+30},${b},${Math.min(0.25 + currentIntensity * 0.6, 0.85)})`;
+
+    bgCtx.beginPath();
+    bgCtx.moveTo(line.x, bgH * line.y);
+    const dy = isFlat ? (Math.random() - 0.5) * 1.5 : ecgY(line, line.x);
+    bgCtx.lineTo(line.x + speed, bgH * line.y + dy);
+    bgCtx.stroke();
+    bgCtx.shadowBlur = 0;
+  });
+
+  document.getElementById('veil').style.opacity = 0.3 + currentIntensity * 0.5;
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+function stepUpIntensity(target) {
+  baseIntensity = target;
+  currentIntensity = target;
+}
+function flashPulse(boost = 0.4, dur = 500) {
+  const prev = currentIntensity;
+  currentIntensity = Math.min(prev + boost, 1.0);
+  setTimeout(() => { currentIntensity = baseIntensity; }, dur);
+}
+function freezeECG(ms = 1500) {
+  flatlineTimer = ms;
+}
+
+// ============ TREMBLE (short body shake) ============
+const phone = document.getElementById('phone');
+function tremble() {
+  phone.classList.remove('trembling');
+  void phone.offsetWidth;
+  phone.classList.add('trembling');
+  if (navigator.vibrate) { try { navigator.vibrate(30); } catch(e){} }
+  setTimeout(() => phone.classList.remove('trembling'), 300);
+}
+
+// ============ CLOCK ============
+function tick() {
+  const d = new Date();
+  document.getElementById('clock').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+tick(); setInterval(tick, 30000);
+
+// ============ CHAT ============
+const chat = document.getElementById('chat-area');
+const choiceBar = document.getElementById('choice-bar');
+const halo = document.getElementById('halo');
+const dim = document.getElementById('dim');
+const senyuNotif = document.getElementById('senyu-notif');
+const senyuBody = document.getElementById('senyu-body');
+const backBadge = document.getElementById('back-badge');
+const phoneEl = document.getElementById('phone');
+
+let senyuCount = 0;
+function bumpSenyu() {
+  senyuCount++;
+  backBadge.textContent = senyuCount;
+  backBadge.classList.add('show');
+  backBadge.style.animation = 'none';
+  void backBadge.offsetWidth;
+  backBadge.style.animation = '';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function addTyping() {
+  if (document.getElementById('typing-indicator')) return;
+  halo.classList.add('pulse');
+  const t = document.createElement('div');
+  t.className = 'typing active';
+  t.id = 'typing-indicator';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(t);
+  chat.scrollTop = chat.scrollHeight;
+}
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+  halo.classList.remove('pulse');
+}
+function addMessage(text, type, opts = {}) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${type}` + (opts.chen ? ' chen' : '');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (opts.retracted ? ' retracted' : '');
+  if (opts.html) bubble.innerHTML = text;
+  else bubble.textContent = text;
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => row.classList.add('show'));
+  return row;
+}
+function addRead() {
+  document.querySelectorAll('.read-indicator').forEach(e => e.remove());
+  const r = document.createElement('div');
+  r.className = 'read-indicator';
+  r.textContent = '已读';
+  chat.appendChild(r);
+  chat.scrollTop = chat.scrollHeight;
+}
+function addMsgTime(text) {
+  const t = document.createElement('div');
+  t.className = 'msg-time';
+  t.textContent = text;
+  chat.appendChild(t);
+}
+
+async function otherSay(text, opts = {}) {
+  const { typing = 1200, delay = 400, pulse = 0.3, chen = false } = opts;
+  await sleep(delay);
+  addTyping();
+  await sleep(typing);
+  removeTyping();
+  addMessage(text, 'other', { chen });
+  flashPulse(pulse, 700);
+}
+
+// ========== IMPACT LINE ·「我没你想的那么大方」 ==========
+async function impactLine() {
+  // 前置一波拉满
+  stepUpIntensity(0.85);
+  await sleep(1200);
+
+  // 心电图 flatline + 屏幕暗
+  freezeECG(2000);
+  dim.classList.add('on');
+  currentIntensity = 0.2;
+  await sleep(1400);
+
+  // 建空气泡
+  const row = document.createElement('div');
+  row.className = 'msg-row other';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble bleed';
+  const span = document.createElement('span');
+  span.className = 'txt';
+  const caret = document.createElement('span');
+  caret.className = 'caret';
+  bubble.appendChild(span);
+  bubble.appendChild(caret);
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => row.classList.add('show'));
+
+  await sleep(400);
+  setTimeout(() => bubble.classList.add('bleeding'), 200);
+
+  const text = "我没你想的那么大方。";
+  for (let i = 0; i < text.length; i++) {
+    span.textContent += text[i];
+    chat.scrollTop = chat.scrollHeight;
+    const ch = text[i];
+    let wait = 240 + Math.random() * 120;
+    if (ch === '没' || ch === '想' || ch === '方') wait = 460;
+    if (ch === '。') wait = 200;
+    await sleep(wait);
+  }
+  caret.remove();
+
+  await sleep(1200);
+
+  // 心电图猛回来
+  dim.classList.remove('on');
+  stepUpIntensity(0.7);
+  flashPulse(0.3, 900);
+  await sleep(1600);
+}
+
+function setChoicesWaiting() { choiceBar.innerHTML = '<div class="waiting">···</div>'; }
+function showChoices(hint, options) {
+  return new Promise(resolve => {
+    choiceBar.innerHTML = '';
+    if (hint) {
+      const h = document.createElement('div');
+      h.className = 'choice-hint';
+      h.textContent = hint;
+      choiceBar.appendChild(h);
+    }
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (opt.silence ? ' silence' : '');
+      const text = document.createElement('span');
+      text.textContent = opt.text;
+      btn.appendChild(text);
+      if (opt.tag) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = opt.tag;
+        btn.appendChild(tag);
+      }
+      btn.onclick = async () => {
+        tremble();
+        setChoicesWaiting();
+        if (!opt.silence) {
+          addMessage(opt.text, 'me');
+          flashPulse(0.2, 500);
+          await sleep(700);
+          if (opt.read !== false) { await sleep(400); addRead(); }
+        } else {
+          await sleep(1000);
+        }
+        resolve(opt.key);
+      };
+      choiceBar.appendChild(btn);
+    });
+  });
+}
+
+// ============ SEN YU (blue banner) ============
+async function senyuPing(text, hold = 3200) {
+  senyuBody.textContent = text;
+  senyuNotif.classList.add('show');
+  flashPulse(0.25, 700);
+  bumpSenyu();
+  await sleep(hold);
+  senyuNotif.classList.remove('show');
+  await sleep(400);
+}
+
+// ============ SEN YU stacked popups (final act) ============
+const activePopups = [];
+function dropPopup(text, topOffset) {
+  const p = document.createElement('div');
+  p.className = 'msg-popup';
+  p.style.top = topOffset + 'px';
+  p.innerHTML = `
+    <div class="popup-hdr"><span class="app">微信</span><span>刚刚</span></div>
+    <div class="popup-body"><b style="letter-spacing:1px;">沈屿</b>：${text}</div>
+  `;
+  phoneEl.appendChild(p);
+  activePopups.push(p);
+  requestAnimationFrame(() => p.classList.add('drop'));
+  bumpSenyu();
+  flashPulse(0.35, 800);
+  return p;
+}
+function clearPopups() {
+  activePopups.forEach(p => {
+    p.classList.remove('drop');
+    setTimeout(() => p.remove(), 500);
+  });
+  activePopups.length = 0;
+}
+
+// share-modal
+function showShareModal() {
+  return new Promise(resolve => {
+    const bg = document.getElementById('share-modal-bg');
+    bg.classList.add('show');
+    flashPulse(0.4, 800);
+    document.getElementById('modal-refuse').onclick = () => { bg.classList.remove('show'); resolve('refuse'); };
+    document.getElementById('modal-accept').onclick = () => { bg.classList.remove('show'); resolve('accept'); };
+  });
+}
+
+// ============ FINAL STACK · SEN YU 逼近 ============
+async function senyuFinalStack(pathHint) {
+  // 主聊天沉默 · 通知一层一层落
+  await sleep(2200);
+  dropPopup("到楼下了。", 90);
+  await sleep(2600);
+
+  const share = await showShareModal();
+  if (share === 'accept') {
+    // 你允许了 · 他知道你没到家
+    await sleep(1500);
+    dropPopup("你不在家。", 165);
+    await sleep(2800);
+    stepUpIntensity(0.8);
+    dropPopup("和你弟在一起？", 240);
+    await sleep(3200);
+    stepUpIntensity(0.9);
+    dropPopup("我等你。", 315);
+    await sleep(3200);
+    finalCurtain(pathHint, 'exposed');
+  } else {
+    // 你拒绝了 · 他不追问 · 他用别的方式
+    await sleep(1500);
+    dropPopup("好。", 165);
+    await sleep(2600);
+    stepUpIntensity(0.75);
+    dropPopup("亮着灯，怎么不接？", 240);
+    await sleep(3200);
+    stepUpIntensity(0.88);
+    dropPopup("我上来。", 315);
+    await sleep(3200);
+    finalCurtain(pathHint, 'refused');
+  }
+}
+
+function finalCurtain(pathHint, shareOutcome) {
+  const map = {
+    'go':  { color:"#c8a0ff", txt:"你的手已经在门把上。<br>楼下站着一个。<br>江边等着一个。<br><br>你转开的是哪一把锁——<br>心跳知道。" },
+    'deny':{ color:"#c8a0ff", txt:"他说过：\"你听见了。\"<br>沈屿也听见了——你没接他的电话。<br><br>两个人都在等你开门。<br>门只有一扇。" },
+    'silent':{ color:"#c8a0ff", txt:"宋砚峥撤了——他的规矩。<br>沈屿没有规矩。<br><br>他只是站在楼下，一层一层落下他的礼貌。<br>最让人窒息的从来不是急，是稳。" },
+  };
+  const cfg = map[pathHint] || map['go'];
+  setTimeout(() => {
+    endScreen(cfg.txt, cfg.color);
+  }, 1500);
+}
+
+// ============ STORY ============
+async function scene() {
+  stepUpIntensity(0.12);
+  await sleep(1200);
+
+  await senyuPing("路上小心。", 3000);
+  await sleep(600);
+
+  addMsgTime("23:47");
+  await otherSay("姐姐，沈家的局还没散？", { typing:1400, delay:400, pulse:0.15 });
+
+  stepUpIntensity(0.18);
+
+  const c1 = await showChoices("你回什么", [
+    { text:"刚出来。", tag:"克制", key:'A' },
+    { text:"还没散。你怎么了？", tag:"关心", key:'B' },
+    { text:"……", tag:"沉默", silence:true, key:'C' },
+  ]);
+
+  if (c1 === 'A') {
+    stepUpIntensity(0.22);
+    await otherSay("那就好。", { typing:900, delay:700, pulse:0.15 });
+    await otherSay("我这边喝了点。", { typing:1100, delay:600, pulse:0.2 });
+    await otherSay("陈述年一直在吵。", { typing:1300, delay:500, pulse:0.15 });
+    await otherSay("头有点疼。", { typing:900, delay:700, pulse:0.25 });
+  } else if (c1 === 'B') {
+    stepUpIntensity(0.28);
+    await otherSay("姐姐怎么知道我不好。", { typing:1600, delay:500, pulse:0.3 });
+    await otherSay("喝多了。", { typing:800, delay:800, pulse:0.15 });
+    await otherSay("头疼。", { typing:600, delay:500, pulse:0.2 });
+  } else {
+    stepUpIntensity(0.32);
+    await otherSay("姐姐不问。", { typing:1300, delay:1400, pulse:0.3 });
+    await otherSay("我也说。", { typing:900, delay:700, pulse:0.2 });
+    await otherSay("沈家，喝多了。", { typing:1400, delay:700, pulse:0.15 });
+    await otherSay("头疼。", { typing:700, delay:600, pulse:0.3 });
+  }
+
+  const c2 = await showChoices("怎么回", [
+    { text:"多喝水。", tag:"疏离", key:'A' },
+    { text:"叫代驾。", tag:"理性", key:'B' },
+    { text:"……你在哪。", tag:"松口", key:'C' },
+  ]);
+
+  if (c2 === 'A') return branchRetreat();
+  if (c2 === 'B') return branchLogic();
+  if (c2 === 'C') return branchSoft();
+}
+
+// =========== BRANCH A · 多喝水 · 撤退 ===========
+async function branchRetreat() {
+  stepUpIntensity(0.2);
+  await sleep(2200);
+  await otherSay("姐姐。", { typing:1400, delay:400, pulse:0.2 });
+  await otherSay("多喝水这种话。", { typing:1500, delay:900, pulse:0.15 });
+  await otherSay("你对谁都能说。", { typing:1600, delay:800, pulse:0.25 });
+
+  stepUpIntensity(0.14);
+  await sleep(4500);
+
+  await senyuPing("到家告诉我。", 3200);
+
+  addMsgTime("23:58");
+  await sleep(1200);
+  const photoRow = document.createElement('div');
+  photoRow.className = 'msg-row other';
+  photoRow.innerHTML = `<div class="bubble" style="padding:5px;"><div class="photo-card" id="photo"><div class="photo-icon">📷</div><div class="photo-name">江边.jpg · 2.1MB</div></div></div>`;
+  chat.appendChild(photoRow);
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => photoRow.classList.add('show'));
+  flashPulse(0.3, 700);
+
+  const c = await showChoices("这张图", [
+    { text:"点开看看。", tag:"回头", key:'open' },
+    { text:"不点。", tag:"别看", silence:true, key:'skip' },
+  ]);
+
+  if (c === 'open') {
+    document.getElementById('photo').classList.add('opened');
+    stepUpIntensity(0.3);
+    await sleep(2000);
+    await otherSay("没什么。", { typing:800, delay:400, pulse:0.15 });
+    await otherSay("随手拍的。", { typing:900, delay:900, pulse:0.2 });
+    await sleep(1500);
+    await otherSay("——姐姐没睡就好。", { typing:1600, delay:1200, pulse:0.3 });
+    await sleep(2000);
+    endScreen("他没让你去。<br>他也没说想你。<br><br>但那张江，他知道你会看。", "#c8a0ff");
+  } else {
+    stepUpIntensity(0.1);
+    freezeECG(2500);
+    await sleep(4000);
+    await otherSay("嗯。", { typing:700, delay:200, pulse:0.1 });
+    await sleep(1500);
+    await otherSay("姐姐早点睡。", { typing:1200, delay:1400, pulse:0.15 });
+    await sleep(2500);
+    endScreen("他把话收回去了。<br>他的规矩——第二次就是打扰。<br><br>但你手机屏亮着的时候。<br>他也在等。", "#a090c0");
+  }
+}
+
+// =========== BRANCH B · 叫代驾 · 陈述年 ===========
+async function branchLogic() {
+  stepUpIntensity(0.35);
+  await otherSay("代驾怎么能一样。", { typing:1900, delay:1000, pulse:0.35 });
+  await sleep(600);
+  await otherSay("姐姐真让我叫代驾？", { typing:1600, delay:500, pulse:0.3 });
+
+  await sleep(1400);
+  addMsgTime("——陈述年：");
+  await otherSay("姐你快来吧他今晚不太行", { typing:1400, delay:300, pulse:0.4, chen:true });
+
+  await sleep(1600);
+  addMessage("对方撤回了一条消息", 'other', { retracted:true });
+  flashPulse(0.2, 500);
+
+  const c = await showChoices("他撤回了什么", [
+    { text:"撤回了什么？", tag:"追问", key:'ask' },
+    { text:"（装没看见）", tag:"装", silence:true, key:'skip' },
+  ]);
+
+  if (c === 'ask') {
+    stepUpIntensity(0.5);
+    await otherSay("陈述年瞎说的。", { typing:1400, delay:900, pulse:0.2 });
+    await otherSay("手机被我抢回来了。", { typing:1500, delay:500, pulse:0.25 });
+    await sleep(1200);
+    await otherSay("……他说的是", { typing:1800, delay:1200, pulse:0.3 });
+    await otherSay("\"你弟今晚在想你。\"", { typing:2200, delay:900, pulse:0.5 });
+  } else {
+    stepUpIntensity(0.45);
+    await sleep(2000);
+    await otherSay("姐姐真会装。", { typing:1600, delay:400, pulse:0.35 });
+    await otherSay("你都不问我。", { typing:1300, delay:900, pulse:0.3 });
+  }
+
+  await sleep(1400);
+  await senyuPing("到家告诉我。", 3000);
+  await sleep(400);
+
+  await otherSay("姐姐。", { typing:900, delay:800, pulse:0.4 });
+  await otherSay("来接我吧。", { typing:1400, delay:700, pulse:0.5 });
+
+  await impactLine();
+
+  await sleep(1200);
+  const cf = await showChoices("你怎么办", [
+    { text:"地址发我。", tag:"回头", key:'go' },
+    { text:"宋砚峥，你在说什么。", tag:"装糊涂", key:'deny' },
+    { text:"……", tag:"什么都不说", silence:true, key:'silent' },
+  ]);
+  return finalBeat(cf);
+}
+
+// =========== BRANCH C · 你在哪 · 定位+语音 ===========
+async function branchSoft() {
+  stepUpIntensity(0.4);
+  await sleep(1200);
+  await otherSay("姐姐松口了。", { typing:1500, delay:500, pulse:0.35 });
+
+  await sleep(1200);
+  const locRow = document.createElement('div');
+  locRow.className = 'msg-row other';
+  locRow.innerHTML = `<div class="bubble" style="padding:5px;"><div class="location-card"><div class="location-map">📍</div><div class="location-info">观澜阁 · 江畔<div class="addr">距你 3.2km · 位置共享中</div></div></div></div>`;
+  chat.appendChild(locRow);
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => locRow.classList.add('show'));
+  flashPulse(0.35, 700);
+
+  await sleep(1200);
+  const voiceRow = document.createElement('div');
+  voiceRow.className = 'msg-row other';
+  voiceRow.innerHTML = `<div class="bubble" style="padding:8px 10px;"><div class="voice-card"><div class="voice-play">▶</div><div class="voice-wave"><i style="animation-delay:0s"></i><i style="animation-delay:0.1s"></i><i style="animation-delay:0.2s"></i><i style="animation-delay:0.3s"></i><i style="animation-delay:0.15s"></i><i style="animation-delay:0.05s"></i><i style="animation-delay:0.25s"></i><i style="animation-delay:0.35s"></i></div><div class="voice-dur">0:47</div></div></div>`;
+  chat.appendChild(voiceRow);
+  chat.scrollTop = chat.scrollHeight;
+  requestAnimationFrame(() => voiceRow.classList.add('show'));
+  flashPulse(0.3, 600);
+
+  const c = await showChoices("这条语音", [
+    { text:"点开听。", tag:"听", key:'play' },
+    { text:"不听。", tag:"不听", silence:true, key:'skip' },
+  ]);
+
+  if (c === 'play') {
+    stepUpIntensity(0.55);
+    await sleep(1500);
+    const t = document.createElement('div');
+    t.className = 'msg-row other show';
+    t.innerHTML = `<div class="bubble" style="background:rgba(50,25,70,0.8); font-size:13.5px; color:rgba(240,220,255,0.9); font-style:italic;">"姐姐——<br>我这能看到江。<br>你上次说想来。<br>……来接我吧。"</div>`;
+    chat.appendChild(t);
+    chat.scrollTop = chat.scrollHeight;
+    flashPulse(0.4, 900);
+    await sleep(2500);
+    await otherSay("是我。", { typing:900, delay:500, pulse:0.35 });
+  } else {
+    stepUpIntensity(0.5);
+    await sleep(2500);
+    await otherSay("姐姐不敢听？", { typing:1500, delay:400, pulse:0.4 });
+    await sleep(1000);
+    await otherSay("那我也不逼你。", { typing:1400, delay:800, pulse:0.25 });
+  }
+
+  await sleep(1400);
+  await senyuPing("到家告诉我。", 2800);
+  await sleep(400);
+
+  await otherSay("姐姐。", { typing:900, delay:800, pulse:0.45 });
+
+  await impactLine();
+
+  await sleep(1200);
+  const cf = await showChoices("你怎么办", [
+    { text:"地址发我。", tag:"回头", key:'go' },
+    { text:"宋砚峥，你在说什么。", tag:"装糊涂", key:'deny' },
+    { text:"……", tag:"什么都不说", silence:true, key:'silent' },
+  ]);
+  return finalBeat(cf);
+}
+
+// ============ FINAL BEAT ============
+async function finalBeat(choice) {
+  if (choice === 'go') {
+    stepUpIntensity(0.6);
+    await otherSay("好。", { typing:700, delay:1200, pulse:0.25 });
+    await otherSay("发你了。", { typing:900, delay:700, pulse:0.2 });
+    await sleep(1500);
+    await otherSay("外套穿厚点。", { typing:1500, delay:1000, pulse:0.15 });
+    // 宋砚峥退到"体面"里 · 沈屿开始逼近
+    stepUpIntensity(0.5);
+    await senyuFinalStack('go');
+  }
+  if (choice === 'deny') {
+    stepUpIntensity(0.7);
+    await otherSay("姐姐。", { typing:900, delay:1400, pulse:0.3 });
+    await otherSay("你听见了。", { typing:1200, delay:800, pulse:0.4 });
+    await sleep(1400);
+    triggerCall('deny');
+  }
+  if (choice === 'silent') {
+    stepUpIntensity(0.3);
+    await sleep(4500);
+    await otherSay("算了。", { typing:800, delay:300, pulse:0.15 });
+    await otherSay("姐姐当我喝多了^^。", { typing:1500, delay:1500, pulse:0.1 });
+    stepUpIntensity(0.15);
+    freezeECG(2500);
+    await sleep(3500);
+    await otherSay("晚安。", { typing:700, delay:800, pulse:0.1 });
+    // 宋砚峥完整撤 · 沈屿慢慢过来
+    stepUpIntensity(0.35);
+    await senyuFinalStack('silent');
+  }
+}
+
+// ============ CALL (deny path) ============
+function triggerCall(pathHint) {
+  const callScreen = document.getElementById('call');
+  callScreen.classList.add('show');
+  stepUpIntensity(0.8);
+  const ring = setInterval(() => flashPulse(0.15, 300), 1300);
+
+  document.getElementById('decline').onclick = async () => {
+    clearInterval(ring);
+    callScreen.classList.remove('show');
+    stepUpIntensity(0.25);
+    freezeECG(1600);
+    await sleep(1400);
+    await otherSay("挂了？", { typing:1200, delay:300, pulse:0.2 });
+    await otherSay("好^^。", { typing:700, delay:1400, pulse:0.1 });
+    await otherSay("那当我没说。", { typing:1500, delay:1800, pulse:0.1 });
+    // 换沈屿逼近
+    stepUpIntensity(0.4);
+    await senyuFinalStack(pathHint);
+  };
+
+  document.getElementById('accept').onclick = () => {
+    clearInterval(ring);
+    stepUpIntensity(0.65);
+    callScreen.innerHTML = `<div class="call-label" style="margin-top:20px;">通话中 · <span id="calltime">00:01</span></div><div class="call-name" style="margin-top:16px;">宋砚峥</div><div class="call-avatar">宋</div><div style="color:rgba(220,180,240,0.6); font-size:14px; margin-top:55px; text-align:center; padding:0 45px; line-height:2; letter-spacing:0.5px;">背景是嘈杂的酒吧。<br>他停了两秒。<br><br><span style="color:rgba(255,255,255,0.95);">"姐姐。"</span><br><span style="color:rgba(255,255,255,0.95);">"地址发你了。"</span><br><br><span style="color:rgba(200,140,255,0.8); font-size:12px;">——他没说别的。<br>因为你接了。</span></div>`;
+    let t = 1;
+    setInterval(() => {
+      t++;
+      const el = document.getElementById('calltime');
+      if (el) el.textContent = `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+    }, 1000);
+  };
+}
+
+// ============ END SCREEN ============
+function endScreen(html, color) {
+  choiceBar.innerHTML = `
+    <div style="text-align:center; padding:16px 10px 4px; color:${color}; font-size:13px; line-height:1.9; letter-spacing:0.5px;">${html}</div>
+    <button class="choice-btn" style="justify-content:center;" onclick="location.reload()">
+      <span>再来一次</span><span class="tag">RESTART</span>
+    </button>
+  `;
+}
+
+// ============ START ============
+const now = new Date();
+document.getElementById('startTime').textContent = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+setTimeout(scene, 800);
+</script>
+
+</body>
+</html>
