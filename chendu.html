@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERMINAL — HIGHWAY 318</title>
+    <style>
+        :root {
+            --bg-abyss: #05060a;
+            --chat-left: rgba(18, 22, 35, 0.92);
+            --chat-right: rgba(45, 80, 220, 0.75);
+            --accent-blue: #3b82f6;
+            --accent-cyan: #22d3ee;
+            --accent-red: #f43f5e;
+            --accent-amber: #f59e0b;
+            --text-main: #e8ecf4;
+            --text-muted: #4a5568;
+            --glow-blue: rgba(59, 130, 246, 0.35);
+            --glow-red: rgba(244, 63, 94, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+            background: #000;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #phone {
+            width: 100%; max-width: 400px;
+            height: 100vh; max-height: 868px;
+            background: var(--bg-abyss);
+            position: relative; overflow: hidden;
+            border-radius: 44px;
+            border: 3px solid #1a1d28;
+            box-shadow: 0 0 80px rgba(59,130,246,0.08), 0 30px 60px rgba(0,0,0,0.8);
+        }
+
+        /* ===== 风雪粒子 ===== */
+        #snow-layer { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1; overflow:hidden; }
+        .flake {
+            position: absolute; background: rgba(255,255,255,0.5); border-radius: 50%;
+            animation: snowDrift linear infinite;
+        }
+        @keyframes snowDrift {
+            0% { transform: translateY(-10px) translateX(0px); opacity:0; }
+            8% { opacity:0.8; }
+            100% { transform: translateY(880px) translateX(-80px); opacity:0; }
+        }
+
+        /* ===== 状态栏 ===== */
+        .status-bar {
+            position: absolute; top:0; left:0; width:100%; height:48px;
+            padding: 14px 26px 0; display:flex; justify-content:space-between; align-items:center;
+            font-size:12px; font-weight:500; color:rgba(255,255,255,0.6);
+            z-index:100; letter-spacing:-0.3px;
+        }
+
+        /* ===== 锁屏 ===== */
+        #lock-screen {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(170deg, rgba(8,10,18,0.4) 0%, rgba(5,6,10,0.95) 100%),
+                        url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80') center/cover no-repeat;
+            display:flex; flex-direction:column; justify-content:space-between;
+            padding: 90px 26px 44px; z-index:90;
+            transition: transform 0.7s cubic-bezier(0.16,1,0.3,1), opacity 0.5s ease;
+        }
+        .lock-time h1 {
+            font-size:78px; font-weight:200; color:#fff; text-align:center;
+            letter-spacing:-2px;
+            text-shadow: 0 0 40px rgba(59,130,246,0.15);
+        }
+        .lock-time p {
+            font-size:10px; color:rgba(255,255,255,0.3); text-align:center;
+            letter-spacing:3px; text-transform:uppercase; margin-top:6px;
+        }
+        .lock-hud {
+            align-self:center; background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.06); backdrop-filter:blur(8px);
+            padding:6px 16px; border-radius:20px;
+            font-size:10px; color:rgba(255,255,255,0.35); letter-spacing:1px;
+        }
+
+        .lock-notif {
+            background: rgba(14,16,24,0.88); backdrop-filter:blur(25px);
+            border-radius:20px; padding:16px 20px;
+            border:1px solid rgba(59,130,246,0.15);
+            box-shadow: 0 0 25px rgba(59,130,246,0.08), 0 12px 40px rgba(0,0,0,0.6);
+            cursor:pointer; margin-bottom:20px;
+            animation: notifPulse 2.5s ease-in-out infinite alternate;
+        }
+        @keyframes notifPulse {
+            0% { border-color:rgba(59,130,246,0.15); box-shadow: 0 0 25px rgba(59,130,246,0.08); }
+            100% { border-color:rgba(59,130,246,0.5); box-shadow: 0 0 35px rgba(59,130,246,0.2); }
+        }
+        .notif-top { display:flex; justify-content:space-between; font-size:10px; color:rgba(255,255,255,0.25); margin-bottom:6px; }
+        .notif-name { font-size:15px; font-weight:600; color:#fff; }
+        .notif-text { font-size:13px; color:rgba(255,255,255,0.6); margin-top:2px; }
+        .lock-hint { text-align:center; font-size:10px; color:rgba(255,255,255,0.15); letter-spacing:1px; }
+
+        /* ===== 微信主界面 ===== */
+        #chat-screen {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            background: var(--bg-abyss); display:none; flex-direction:column; z-index:5;
+        }
+        #chat-screen::before {
+            content:''; position:absolute; top:-60%; left:-60%; width:220%; height:220%;
+            background: radial-gradient(ellipse at 30% 40%, rgba(59,130,246,0.04) 0%, transparent 55%),
+                        radial-gradient(ellipse at 70% 70%, rgba(244,63,94,0.02) 0%, transparent 50%);
+            animation: ambientShift 12s infinite alternate; pointer-events:none; z-index:0;
+        }
+        @keyframes ambientShift {
+            0% { transform:translate(0,0) scale(1); }
+            100% { transform:translate(3%,5%) scale(1.05); }
+        }
+
+        .chat-header {
+            padding: 50px 20px 12px; height:92px;
+            background: rgba(10,12,18,0.92); backdrop-filter:blur(12px);
+            display:flex; align-items:center; justify-content:space-between;
+            border-bottom:1px solid rgba(255,255,255,0.04); z-index:10;
+        }
+        .chat-back { font-size:14px; opacity:0.4; cursor:pointer; }
+        .chat-center { text-align:center; }
+        .chat-name { font-size:15px; font-weight:600; color:#fff; }
+        .chat-typing { font-size:10px; color:var(--accent-cyan); display:block; margin-top:1px; min-height:14px; }
+        .chat-dots { opacity:0.3; font-size:16px; }
+
+        /* HUD信息条 */
+        .hud-bar {
+            background: rgba(8,10,16,0.95); padding:7px 20px;
+            display:flex; justify-content:space-between; font-size:10px;
+            color:var(--text-muted); border-bottom:1px solid rgba(255,255,255,0.03); z-index:10;
+        }
+        .hud-bar strong { color:#64748b; }
+
+        /* 右上角数值浮层 */
+        .stats-float {
+            position:absolute; top:126px; right:14px;
+            background:rgba(12,14,22,0.92); border:1px solid rgba(255,255,255,0.06);
+            padding:5px 10px; border-radius:8px; font-size:9px;
+            display:flex; gap:10px; z-index:40; backdrop-filter:blur(6px);
+        }
+
+        /* ===== 消息区 ===== */
+        .msg-scroll {
+            flex:1; padding:20px 18px 160px; overflow-y:auto;
+            display:flex; flex-direction:column; gap:6px; z-index:3;
+            scroll-behavior:smooth;
+        }
+        .msg-scroll::-webkit-scrollbar { width:0; }
+
+        .msg-row { display:flex; flex-direction:column; width:100%; }
+        .msg-row.L { align-items:flex-start; }
+        .msg-row.R { align-items:flex-end; }
+
+        .bbl {
+            max-width:80%; padding:11px 15px; font-size:14px; line-height:1.55;
+            word-break:break-word; opacity:0; transform:translateY(12px);
+            animation: bblIn 0.45s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        @keyframes bblIn { to { opacity:1; transform:translateY(0); } }
+
+        .L .bbl {
+            background: var(--chat-left); color:var(--text-main);
+            border-radius:4px 18px 18px 18px;
+            border-left:2px solid rgba(59,130,246,0.3);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.3), inset 0 0 20px rgba(59,130,246,0.03);
+        }
+        .R .bbl {
+            background: linear-gradient(135deg, rgba(37,99,235,0.85), rgba(79,70,229,0.8));
+            color:#fff;
+            border-radius:18px 4px 18px 18px;
+            box-shadow: 0 4px 20px rgba(37,99,235,0.25), 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* 陈渡消息的微光呼吸 */
+        .L .bbl { animation: bblIn 0.45s cubic-bezier(0.16,1,0.3,1) forwards, bblBreath 4s 0.5s ease-in-out infinite alternate; }
+        @keyframes bblBreath {
+            0% { border-left-color:rgba(59,130,246,0.2); }
+            100% { border-left-color:rgba(59,130,246,0.5); }
+        }
+
+        /* 系统提示 */
+        .sys-toast {
+            align-self:center; font-size:10px; padding:5px 12px;
+            border-radius:8px; margin:10px 0; letter-spacing:0.3px;
+            animation: bblIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        .sys-toast.warn {
+            color:var(--accent-red); background:rgba(244,63,94,0.08);
+            border:1px solid rgba(244,63,94,0.15);
+        }
+        .sys-toast.info {
+            color:var(--accent-cyan); background:rgba(34,211,238,0.06);
+            border:1px solid rgba(34,211,238,0.1);
+        }
+        .sys-toast.amber {
+            color:var(--accent-amber); background:rgba(245,158,11,0.08);
+            border:1px solid rgba(245,158,11,0.15);
+        }
+        .sys-toast.shift {
+            color:#a78bfa; background:rgba(167,139,250,0.08);
+            border:1px solid rgba(167,139,250,0.15);
+        }
+
+        /* 时间戳 */
+        .time-stamp {
+            align-self:center; font-size:9px; color:rgba(255,255,255,0.15);
+            margin:12px 0 4px; letter-spacing:0.5px;
+        }
+
+        /* 翻译浮窗 */
+        .translate-float {
+            align-self:flex-start; max-width:70%;
+            background:rgba(15,18,28,0.9); border:1px solid rgba(255,255,255,0.06);
+            border-radius:10px; padding:10px 14px; font-size:11px;
+            color:rgba(255,255,255,0.4); margin:4px 0;
+            animation: bblIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        .translate-float .tl-title { color:rgba(255,255,255,0.2); font-size:9px; margin-bottom:4px; letter-spacing:0.5px; }
+        .translate-float .tl-word { color:var(--accent-cyan); }
+
+        /* "对方正在输入"的点动画 */
+        .typing-dots::after {
+            content:'...'; animation: dotCycle 1.2s steps(4,end) infinite;
+        }
+        @keyframes dotCycle {
+            0% { content:''; } 25% { content:'.'; } 50% { content:'..'; } 75% { content:'...'; }
+        }
+
+        /* ===== 选项面板 ===== */
+        .opt-panel {
+            position:absolute; bottom:0; left:0; width:100%;
+            background: linear-gradient(to top, rgba(8,10,16,0.98) 70%, rgba(8,10,16,0.0));
+            padding: 20px 16px 28px; display:flex; flex-direction:column; gap:8px; z-index:60;
+        }
+        .opt-btn {
+            background: rgba(22,26,38,0.9); color:var(--text-main);
+            border:1px solid rgba(255,255,255,0.06); padding:14px 16px;
+            border-radius:12px; font-size:13px; text-align:left; cursor:pointer;
+            transition: all 0.25s ease; position:relative; overflow:hidden;
+        }
+        .opt-btn::before {
+            content:''; position:absolute; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(135deg, rgba(59,130,246,0.08), transparent);
+            opacity:0; transition:opacity 0.25s;
+        }
+        .opt-btn:hover::before, .opt-btn:active::before { opacity:1; }
+        .opt-btn:active {
+            background: rgba(37,99,235,0.3); border-color:rgba(59,130,246,0.4);
+            transform:scale(0.98);
+        }
+
+        /* Vivian短信弹窗 */
+        #vivian-sms {
+            position:absolute; top:50px; left:12px; right:12px;
+            background:rgba(20,10,14,0.95); backdrop-filter:blur(20px);
+            border:1px solid rgba(244,63,94,0.2); border-radius:16px;
+            padding:14px 18px; z-index:150; display:none;
+            box-shadow: 0 0 30px rgba(244,63,94,0.1);
+            animation: smsSlide 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        @keyframes smsSlide { from { transform:translateY(-20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+        .sms-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+        .sms-from { font-size:13px; font-weight:600; color:var(--accent-red); }
+        .sms-close { font-size:18px; color:rgba(255,255,255,0.3); cursor:pointer; }
+        .sms-body { font-size:12px; color:rgba(255,255,255,0.6); line-height:1.5; }
+
+        /* 来电界面 */
+        #call-overlay {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(180deg, rgba(10,5,15,0.98), rgba(20,8,12,0.98));
+            z-index:200; display:none; flex-direction:column;
+            justify-content:center; align-items:center; gap:60px;
+        }
+        .call-info { text-align:center; }
+        .call-label { font-size:11px; color:rgba(255,255,255,0.3); letter-spacing:2px; text-transform:uppercase; }
+        .call-name { font-size:28px; font-weight:300; color:#fff; margin-top:8px; }
+        .call-sub { font-size:11px; color:var(--accent-red); margin-top:6px; letter-spacing:0.5px; }
+        .call-btns { display:flex; gap:60px; }
+        .call-btn {
+            width:64px; height:64px; border-radius:50%; display:flex;
+            align-items:center; justify-content:center; font-size:22px;
+            cursor:pointer; transition:transform 0.2s;
+        }
+        .call-btn:active { transform:scale(0.9); }
+        .call-btn.red { background:var(--accent-red); box-shadow:0 0 30px rgba(244,63,94,0.3); }
+        .call-btn.green { background:#16a34a; box-shadow:0 0 30px rgba(22,163,74,0.3); }
+        .call-ring { animation: ringPulse 1s ease-in-out infinite; }
+        @keyframes ringPulse {
+            0%,100% { box-shadow:0 0 30px rgba(244,63,94,0.3); }
+            50% { box-shadow:0 0 50px rgba(244,63,94,0.5); }
+        }
+
+        /* 位置共享卡片 */
+        .loc-card {
+            align-self:flex-start; max-width:75%;
+            background: rgba(15,18,28,0.9); border:1px solid rgba(34,211,238,0.12);
+            border-radius:14px; padding:12px 16px; margin:4px 0;
+            animation: bblIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+        }
+        .loc-card .loc-title { font-size:10px; color:var(--accent-cyan); letter-spacing:0.5px; margin-bottom:6px; }
+        .loc-card .loc-detail { font-size:12px; color:rgba(255,255,255,0.5); line-height:1.6; }
+
+        /* 照片卡片 */
+        .photo-card {
+            align-self:flex-start; max-width:65%;
+            border-radius:14px; overflow:hidden; margin:4px 0;
+            border:1px solid rgba(255,255,255,0.06);
+            animation: bblIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+            position:relative;
+        }
+        .photo-card img { width:100%; display:block; filter:brightness(0.7) contrast(1.1); }
+        .photo-card .photo-cap {
+            position:absolute; bottom:0; left:0; right:0;
+            background:linear-gradient(transparent, rgba(0,0,0,0.8));
+            padding:20px 12px 10px; font-size:10px; color:rgba(255,255,255,0.5);
+        }
+
+        /* 删了又重发 */
+        .retracted {
+            align-self:flex-start; font-size:11px; color:rgba(255,255,255,0.15);
+            font-style:italic; margin:2px 0; padding-left:4px;
+            animation: bblIn 0.3s ease forwards;
+        }
+
+        @media (max-height: 700px) {
+            #phone { border-radius:0; max-height:100vh; border:none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="phone">
+    <div id="snow-layer"></div>
+
+    <div class="status-bar">
+        <span id="st-time">23:17</span>
+        <span><span id="st-signal">⟐ 信号微弱</span>&nbsp;&nbsp;🔋 42%</span>
+    </div>
+
+    <!-- ===== 锁屏 ===== -->
+    <div id="lock-screen">
+        <div class="lock-time">
+            <h1>23:17</h1>
+            <p>G318 · 海拔 4120m</p>
+        </div>
+        <div class="lock-hud" id="lock-radar">❖ 车载雷达 · 47 km/h · 强降雪</div>
+        <div>
+            <div class="lock-notif" onclick="unlock()">
+                <div class="notif-top"><span>微信</span><span>现在</span></div>
+                <div class="notif-name">陈渡</div>
+                <div class="notif-text">醒着吗。</div>
+            </div>
+            <div class="lock-hint">点击消息进入</div>
+        </div>
+    </div>
+
+    <!-- ===== 聊天界面 ===== -->
+    <div id="chat-screen">
+        <div class="chat-header">
+            <div class="chat-back">〈</div>
+            <div class="chat-center">
+                <span class="chat-name" id="header-name">陈渡</span>
+                <span class="chat-typing" id="typing"></span>
+            </div>
+            <div class="chat-dots">···</div>
+        </div>
+        <div class="hud-bar">
+            <span>时速 <strong id="hud-spd">47 km/h</strong></span>
+            <span>温度 <strong>-7℃ 暴雪</strong></span>
+            <span>信号 <strong id="hud-sig">微弱</strong></span>
+        </div>
+        <div class="stats-float">
+            <div>防备 <span id="v-guard" style="color:#f87171">100%</span></div>
+            <div>信任 <span id="v-trust" style="color:#34d399">0%</span></div>
+        </div>
+        <div class="msg-scroll" id="msgs"></div>
+        <div class="opt-panel" id="opts"></div>
+    </div>
+
+    <!-- Vivian短信弹窗 -->
+    <div id="vivian-sms">
+        <div class="sms-header">
+            <span class="sms-from">📩 短信 · Vivian</span>
+            <span class="sms-close" onclick="closeSMS()">×</span>
+        </div>
+        <div class="sms-body" id="sms-text"></div>
+    </div>
+
+    <!-- 来电 -->
+    <div id="call-overlay">
+        <div class="call-info">
+            <div class="call-label">来电</div>
+            <div class="call-name">Vivian</div>
+            <div class="call-sub" id="call-sub">正在呼叫...</div>
+        </div>
+        <div class="call-btns">
+            <div class="call-btn red call-ring" onclick="handleCall('decline')">✕</div>
+            <div class="call-btn green" onclick="handleCall('accept')">✓</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== 全局状态 =====
+const $ = id => document.getElementById(id);
+const msgs = $('msgs'), opts = $('opts');
+let guard = 100, trust = 0;
+let currentStep = 0;
+
+// ===== 风雪 =====
+(function initSnow(){
+    const layer = $('snow-layer');
+    for(let i=0;i<50;i++){
+        const f = document.createElement('div');
+        f.className='flake';
+        f.style.left=Math.random()*100+'%';
+        f.style.width=f.style.height=(Math.random()*2.5+0.8)+'px';
+        f.style.animationDuration=(Math.random()*3+2.5)+'s';
+        f.style.animationDelay='-'+Math.random()*5+'s';
+        layer.appendChild(f);
+    }
+})();
+
+// ===== 仪表盘扰动 =====
+setInterval(()=>{
+    const s = 42+Math.floor(Math.random()*14);
+    $('lock-radar').textContent=`❖ 车载雷达 · ${s} km/h · 强降雪`;
+    $('hud-spd').textContent=s+' km/h';
+},2500);
+
+// ===== 工具函数 =====
+function updateStats(){
+    $('v-guard').textContent=guard+'%';
+    $('v-trust').textContent=trust+'%';
+    $('v-guard').style.color = guard>60?'#f87171':guard>30?'#fbbf24':'#34d399';
+    $('v-trust').style.color = trust<30?'#f87171':trust<60?'#fbbf24':'#34d399';
+}
+
+function showTyping(ms){
+    return new Promise(r=>{
+        $('typing').innerHTML='<span class="typing-dots">对方正在输入</span>';
+        setTimeout(()=>{ $('typing').textContent=''; r(); }, ms);
+    });
+}
+
+function addMsg(side, text, delay){
+    return new Promise(r=>{
+        setTimeout(()=>{
+            const row = document.createElement('div');
+            row.className = 'msg-row '+(side==='L'?'L':'R');
+            const bbl = document.createElement('div');
+            bbl.className='bbl';
+            bbl.textContent=text;
+            row.appendChild(bbl);
+            msgs.appendChild(row);
+            msgs.scrollTop=msgs.scrollHeight;
+            r();
+        }, delay||0);
+    });
+}
+
+function addToast(text, type, delay){
+    return new Promise(r=>{
+        setTimeout(()=>{
+            const t = document.createElement('div');
+            t.className='sys-toast '+(type||'warn');
+            t.textContent=text;
+            msgs.appendChild(t);
+            msgs.scrollTop=msgs.scrollHeight;
+            r();
+        }, delay||0);
+    });
+}
+
+function addTimeStamp(text){
+    const t = document.createElement('div');
+    t.className='time-stamp';
+    t.textContent=text;
+    msgs.appendChild(t);
+}
+
+function addTranslate(word, meanings){
+    const d = document.createElement('div');
+    d.className='translate-float';
+    d.innerHTML=`<div class="tl-title">📖 陈渡的翻译搜索记录</div>${meanings.map(m=>`<div><span class="tl-word">${word}</span> → ${m}</div>`).join('')}`;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addRetracted(text){
+    const d = document.createElement('div');
+    d.className='retracted';
+    d.textContent=text;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addLocCard(title, lines){
+    const d = document.createElement('div');
+    d.className='loc-card';
+    d.innerHTML=`<div class="loc-title">📍 ${title}</div><div class="loc-detail">${lines.join('<br>')}</div>`;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addPhoto(src, caption){
+    const d = document.createElement('div');
+    d.className='photo-card';
+    d.innerHTML=`<img src="${src}" alt="photo"><div class="photo-cap">${caption}</div>`;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showOpts(options){
+    opts.innerHTML='';
+    options.forEach(o=>{
+        const b = document.createElement('button');
+        b.className='opt-btn';
+        b.textContent=o.text;
+        b.onclick=()=>{ opts.innerHTML=''; o.fn(); };
+        opts.appendChild(b);
+    });
+}
+
+function showSMS(text){
+    $('sms-text').textContent=text;
+    $('vivian-sms').style.display='block';
+}
+function closeSMS(){ $('vivian-sms').style.display='none'; }
+
+function showCall(){
+    $('call-overlay').style.display='flex';
+}
+
+// ===== 解锁 =====
+function unlock(){
+    const ls = $('lock-screen');
+    ls.style.transform='translateY(-100%)'; ls.style.opacity='0';
+    setTimeout(()=>{
+        ls.style.display='none';
+        $('chat-screen').style.display='flex';
+        startChat();
+    },500);
+}
+
+// ===== 剧情主线 =====
+async function startChat(){
+    addTimeStamp('23:17');
+    await showTyping(1200);
+    await addMsg('L','醒着吗。');
+    await showTyping(800);
+    await addMsg('L','外面能见度不到三米。',600);
+
+    showOpts([
+        { text: '"嗯。睡不着。"', fn: ()=> phase1(1) },
+        { text: '"你也没睡？"', fn: ()=> phase1(2) },
+        { text: '"怎么了。"', fn: ()=> phase1(3) }
+    ]);
+}
+
+// ===== 第一阶段：陈小姐 =====
+async function phase1(c){
+    if(c===1){
+        await addMsg('R','嗯。睡不着。');
+        await showTyping(1500);
+        await addMsg('L','小姐。',800);
+        await addMsg('L','睡不着的话。',600);
+        await addMsg('L','可以把窗开一条缝。',600);
+        await addMsg('L','高海拔空气稀薄，可能是缺氧。',500);
+        guard=92; trust=8; updateStats();
+    } else if(c===2){
+        await addMsg('R','你也没睡？');
+        await showTyping(1800);
+        await addMsg('L','我不太需要睡很久。',800);
+        await addMsg('L','习惯了。',500);
+        guard=95; trust=5; updateStats();
+    } else {
+        await addMsg('R','怎么了。');
+        await showTyping(1000);
+        await addMsg('L','没什么。',800);
+        await addMsg('L','就是确认一下你还在。',600);
+        guard=88; trust=12; updateStats();
+    }
+
+    await showTyping(2000);
+    addRetracted('陈渡撤回了一条消息');
+    await new Promise(r=>setTimeout(r,1200));
+    await addMsg('L','你冷不冷？后备箱有一件冲锋衣。灰色那件。',600);
+
+    showOpts([
+        { text: '"你刚才撤回了什么？"', fn: ()=> phase1b(1) },
+        { text: '"不冷。你怎么知道我没盖够？"', fn: ()=> phase1b(2) },
+        { text: '"……谢谢。"', fn: ()=> phase1b(3) }
+    ]);
+}
+
+async function phase1b(c){
+    if(c===1){
+        await addMsg('R','你刚才撤回了什么？');
+        await showTyping(2500);
+        await addMsg('L','Nothing.',1000);
+        await addMsg('L','不重要。',500);
+        guard=85; trust=15; updateStats();
+    } else if(c===2){
+        await addMsg('R','不冷。你怎么知道我没盖够？');
+        await showTyping(1800);
+        await addMsg('L','……',800);
+        await addMsg('L','副驾的座位调过角度。',600);
+        await addMsg('L','你刚才翻了三次身。座椅在响。',500);
+        guard=82; trust=18; updateStats();
+        await addToast('信任 +18%', 'info', 400);
+    } else {
+        await addMsg('R','……谢谢。');
+        await showTyping(1200);
+        await addMsg('L','不用谢。',800);
+        await addMsg('L','穿好再睡。',500);
+        guard=88; trust=12; updateStats();
+    }
+
+    await new Promise(r=>setTimeout(r,1500));
+    addTimeStamp('23:41');
+
+    await showTyping(2200);
+    await addMsg('L','小姐。',800);
+    await addMsg('L','我有一个问题。',600);
+
+    showOpts([
+        { text: '"问。"', fn: ()=> phase2() },
+        { text: '"你叫我小姐的时候很正式。"', fn: ()=> phase2alt() }
+    ]);
+}
+
+// ===== 第二阶段：称呼 =====
+async function phase2(){
+    await addMsg('R','问。');
+    await showTyping(2000);
+    await addMsg('L','你跟林修聊天的时候。',800);
+    await addMsg('L','笑了。',500);
+
+    showOpts([
+        { text: '"所以？"', fn: ()=> phase2c(1) },
+        { text: '"你在数我笑几次？"', fn: ()=> phase2c(2) }
+    ]);
+}
+
+async function phase2alt(){
+    await addMsg('R','你叫我小姐的时候很正式。');
+    await showTyping(2500);
+    await addMsg('L','因为我们还不熟。',1000);
+    await addMsg('L','保持距离比较礼貌。',600);
+    await showTyping(1800);
+    await addMsg('L','虽然……',800);
+    await addMsg('L','我不太喜欢。',500);
+    guard=78; trust=22; updateStats();
+
+    showOpts([
+        { text: '"不喜欢什么？叫我小姐？"', fn: ()=> phase2b() },
+        { text: '"那你想叫我什么。"', fn: ()=> phase2b2() }
+    ]);
+}
+
+async function phase2b(){
+    await addMsg('R','不喜欢什么？叫我陈小姐？');
+    await showTyping(2800);
+    await addMsg('L','不喜欢距离。',1000);
+    await addMsg('L','你坐在副驾。',600);
+    await addMsg('L','一米都不到。',500);
+    await addMsg('L','但是叫"小姐"的时候，',500);
+    await addMsg('L','感觉很远。',400);
+    guard=70; trust=30; updateStats();
+    await addToast('防备 ↓ · 信任 +30%', 'info', 300);
+
+    await continueToJealousy();
+}
+
+async function phase2b2(){
+    await addMsg('R','那你想叫我什么。');
+    await showTyping(3000);
+    addRetracted('陈渡撤回了一条消息');
+    await new Promise(r=>setTimeout(r,1500));
+    await addMsg('L','还没想好。',800);
+    await addMsg('L','想好了告诉你。',500);
+    guard=72; trust=28; updateStats();
+
+    await continueToJealousy();
+}
+
+async function phase2c(c){
+    if(c===1){
+        await addMsg('R','所以？');
+        await showTyping(2000);
+        await addMsg('L','没有所以。',800);
+        await addMsg('L','就是。说一下。',500);
+        guard=80; trust=20; updateStats();
+    } else {
+        await addMsg('R','你在数我笑几次？');
+        await showTyping(3000);
+        await addMsg('L','……',1000);
+        await addMsg('L','五次。',800);
+        guard=72; trust=28; updateStats();
+        await addToast('信任 +28%', 'info', 300);
+    }
+    await continueToJealousy();
+}
+
+// ===== 第三阶段：吃醋 + 翻译 =====
+async function continueToJealousy(){
+    await new Promise(r=>setTimeout(r,2000));
+    addTimeStamp('00:03');
+    $('st-time').textContent='00:03';
+
+    await showTyping(1800);
+    await addMsg('L','刚才在加油站。',800);
+    await addMsg('L','林修说你中文说得好。',600);
+    await addMsg('L','你说了一个词。',500);
+
+    await showTyping(2000);
+    addTranslate('装', ['pretend · 假装', 'package · 包装', 'dress up · 打扮', 'load · 装载']);
+
+    await new Promise(r=>setTimeout(r,1200));
+    await addMsg('L','你说我——"很会装"。',600);
+    await addMsg('L','我确认一下。',500);
+    await addMsg('L','你是说我隐藏自己。',500);
+    await addMsg('L','还是说我，假。',400);
+
+    showOpts([
+        { text: '"你确实挺会装。"', fn: ()=> phase3a(1) },
+        { text: '"我是说你习惯藏起来。"', fn: ()=> phase3a(2) },
+        { text: '"你猜。"', fn: ()=> phase3a(3) }
+    ]);
+}
+
+async function phase3a(c){
+    if(c===1){
+        await addMsg('R','你确实挺会装。');
+        await showTyping(3000);
+        await addMsg('L','……',1200);
+        await addMsg('L','好。',800);
+        await addMsg('L','那我现在不装了。',500);
+        await addMsg('L','你和林修聊天的时候。',500);
+        await addMsg('L','我在方向盘后面坐了二十分钟。',400);
+        await addMsg('L','没下车。',400);
+        guard=60; trust=40; updateStats();
+        await addToast('防备 60% · 他开始说实话了', 'shift', 300);
+    } else if(c===2){
+        await addMsg('R','我是说你习惯藏起来。');
+        await showTyping(2500);
+        await addMsg('L','中文很准。',1000);
+        await addMsg('L','准到有点疼。',500);
+        guard=65; trust=35; updateStats();
+    } else {
+        await addMsg('R','你猜。');
+        await showTyping(3500);
+        await addMsg('L','中文很危险。',1200);
+        await addMsg('L','同一句话。',600);
+        await addMsg('L','可以让我开心。',500);
+        await addMsg('L','也可以让我难过。',400);
+        guard=62; trust=38; updateStats();
+        await addToast('信任 +38%', 'info', 300);
+    }
+
+    await phase3b();
+}
+
+// ===== Vivian短信介入 =====
+async function phase3b(){
+    await new Promise(r=>setTimeout(r,2500));
+
+    showSMS('小姐，帮我转告陈渡，他母亲的疗养院账单到期了。不用担心，我已经替他续了半年。他不需要回复，我只是想让他知道——他走到哪里，我都知道。');
+
+    await new Promise(r=>setTimeout(r,4000));
+
+    // 信号波动
+    $('hud-sig').textContent='中断';
+    $('st-signal').textContent='⟐ 信号丢失';
+
+    await addToast('⚠ 基站信号丢失 · 正在重连', 'warn', 500);
+    await new Promise(r=>setTimeout(r,2000));
+
+    $('hud-sig').textContent='微弱';
+    $('st-signal').textContent='⟐ 信号恢复';
+
+    await showTyping(1500);
+    await addMsg('L','不要回复。');
+    await showTyping(800);
+    await addMsg('L','抱歉。',500);
+    await addMsg('L','我能解决。',400);
+
+    addLocCard('陈渡共享实时位置',[
+        '当前：那曲以西 112km',
+        '方向：拉萨',
+        '时速：0 km/h（已停车）'
+    ]);
+
+    await new Promise(r=>setTimeout(r,1500));
+
+    showOpts([
+        { text: '"发生什么了？"', fn: ()=> phase4(1) },
+        { text: '"Vivian？"', fn: ()=> phase4(2) },
+        { text: '"你是不是又想一个人扛。"', fn: ()=> phase4(3) }
+    ]);
+}
+
+// ===== 第四阶段：逃亡 =====
+async function phase4(c){
+    if(c===1){
+        await addMsg('R','发生什么了？');
+        await showTyping(3000);
+        await addMsg('L','不用管。',1200);
+        await addMsg('L','是我的事。',500);
+        guard=55; trust=45; updateStats();
+    } else if(c===2){
+        await addMsg('R','Vivian？');
+        await showTyping(4000);
+        await addMsg('L','……',1500);
+        await addMsg('L','你看到那条短信了。',800);
+        guard=50; trust=50; updateStats();
+        await addToast('信任突破 50%', 'info', 300);
+    } else {
+        await addMsg('R','你是不是又想一个人扛。');
+        await showTyping(4500);
+        await addMsg('L','……',1500);
+        await addMsg('L','你越来越了解我。',1000);
+        await addMsg('L','这让我。',600);
+        addRetracted('陈渡撤回了一条消息');
+        await new Promise(r=>setTimeout(r,1200));
+        await addMsg('L','没什么。',600);
+        guard=45; trust=55; updateStats();
+        await addToast('防备 ↓↓ · 信任 55%', 'shift', 300);
+    }
+
+    await phase4b();
+}
+
+async function phase4b(){
+    await new Promise(r=>setTimeout(r,2000));
+    addTimeStamp('00:47');
+    $('st-time').textContent='00:47';
+
+    addPhoto(
+        'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=600&q=75',
+        '陈渡发送了一张照片'
+    );
+
+    await new Promise(r=>setTimeout(r,1500));
+    await showTyping(1200);
+    await addMsg('L','车窗外。',600);
+    await addMsg('L','你那边能看到星星吗。',500);
+
+    showOpts([
+        { text: '"能。很亮。"', fn: ()=> phase5(1) },
+        { text: '"我看到的只有你车的尾灯。"', fn: ()=> phase5(2) }
+    ]);
+}
+
+// ===== 第五阶段：瓦解 =====
+async function phase5(c){
+    if(c===1){
+        await addMsg('R','能。很亮。');
+        await showTyping(1800);
+        await addMsg('L','嗯。',800);
+        await addMsg('L','London看不到这种星星。',600);
+        await addMsg('L','4000米的天空很干净。',400);
+        guard=40; trust=60; updateStats();
+    } else {
+        await addMsg('R','我看到的只有你车的尾灯。');
+        await showTyping(4000);
+        await addMsg('L','……',1500);
+        addRetracted('陈渡撤回了一条消息');
+        await new Promise(r=>setTimeout(r,1500));
+        addRetracted('陈渡撤回了一条消息');
+        await new Promise(r=>setTimeout(r,1000));
+        await addMsg('L','你不可以。',800);
+        await addMsg('L','突然说这种话。',500);
+        guard=30; trust=70; updateStats();
+        await addToast('信任 70% · 称呼权限变更', 'shift', 300);
+    }
+
+    await phase5b();
+}
+
+async function phase5b(){
+    await new Promise(r=>setTimeout(r,3000));
+    addTimeStamp('01:22');
+    $('st-time').textContent='01:22';
+
+    // Vivian来电
+    showCall();
+}
+
+function handleCall(action){
+    $('call-overlay').style.display='none';
+
+    if(action==='decline'){
+        addToast('已挂断 · Vivian', 'warn');
+        setTimeout(async ()=>{
+            await showTyping(2000);
+            await addMsg('L','你帮我挂的？',800);
+
+            showOpts([
+                { text: '"嗯。"', fn: ()=> phase6(1) },
+                { text: '"她半夜打给你，我不想让你接。"', fn: ()=> phase6(2) }
+            ]);
+        }, 1500);
+    } else {
+        addToast('已接听 · 对方无声 · 3秒后自动挂断', 'warn');
+        setTimeout(async ()=>{
+            addToast('通话结束', 'warn', 500);
+            await showTyping(3000);
+            await addMsg('L','……',1200);
+            await addMsg('L','下次不要接。',800);
+            await addMsg('L','拜托。',500);
+
+            showOpts([
+                { text: '"好。"', fn: ()=> phase6(1) },
+                { text: '"你说拜托的时候我没办法拒绝。"', fn: ()=> phase6(2) }
+            ]);
+        }, 2000);
+    }
+}
+
+// ===== 第六阶段：Puppy =====
+async function phase6(c){
+    if(c===1){
+        await addMsg('R','嗯。')||await addMsg('R','好。');
+        await showTyping(2000);
+        await addMsg('L','谢谢。',1000);
+        guard=25; trust=75; updateStats();
+    } else {
+        await addMsg('R', c===1?'嗯。':'她半夜打给你，我不想让你接。')||await addMsg('R','你说拜托的时候我没办法拒绝。');
+        await showTyping(4000);
+        await addMsg('L','……',1500);
+        await addMsg('L','Fuck.',800);
+        await showTyping(1200);
+        await addMsg('L','Sorry. 抱歉。',600);
+        await addMsg('L','不该说这个。',500);
+        guard=20; trust=80; updateStats();
+        await addToast('信任 80%', 'info', 300);
+    }
+
+    await new Promise(r=>setTimeout(r,2500));
+    addTimeStamp('01:58');
+    $('st-time').textContent='01:58';
+
+    await showTyping(3500);
+    await addMsg('L','小姐。',1200);
+    await showTyping(2000);
+    await addMsg('L','今天可以不这么叫你吗。',800);
+
+    showOpts([
+        { text: '"为什么？"', fn: ()=> puppyReveal(1) },
+        { text: '"那你想叫什么。"', fn: ()=> puppyReveal(2) }
+    ]);
+}
+
+async function puppyReveal(c){
+    if(c===1){
+        await addMsg('R','为什么？');
+        await showTyping(3000);
+        await addMsg('L','因为叫"小姐"的时候。',1200);
+        await addMsg('L','我觉得你离我很远。',600);
+        await addMsg('L','但你明明就在隔壁座位。',500);
+    } else {
+        await addMsg('R','那你想叫什么。');
+    }
+
+    await showTyping(5000);
+    await new Promise(r=>setTimeout(r,1000));
+
+    await addMsg('L','Puppy。',1000);
+
+    guard=12; trust=88; updateStats();
+    $('header-name').textContent='Leo';
+    await addToast('称呼变更 · 小姐 → Puppy · 备注变更 → Leo', 'shift', 500);
+
+    await new Promise(r=>setTimeout(r,2000));
+    await showTyping(2500);
+    await addMsg('L','这个词不是因为你像小动物。',800);
+    await showTyping(1800);
+    await addMsg('L','是因为你很勇敢。',600);
+    await addMsg('L','但总是不听自己的疲惫。',500);
+
+    await new Promise(r=>setTimeout(r,2000));
+
+    showOpts([
+        { text: '"……你也是。"', fn: ()=> finalPhase(1) },
+        { text: '"你第一次叫我这个。心跳好快。"', fn: ()=> finalPhase(2) },
+        { text: '"Puppy想睡了。但不想挂。"', fn: ()=> finalPhase(3) }
+    ]);
+}
+
+// ===== 最终阶段 =====
+async function finalPhase(c){
+    if(c===1){
+        await addMsg('R','……你也是。');
+        await showTyping(3000);
+        await addMsg('L','嗯。',1500);
+        await addMsg('L','但我现在不想勇敢。',600);
+        await addMsg('L','我想你把窗开一点。',500);
+        await addMsg('L','这样我们车之间的风声是一样的。',400);
+    } else if(c===2){
+        await addMsg('R','你第一次叫我这个。心跳好快。');
+        await showTyping(4500);
+        addRetracted('陈渡撤回了一条消息');
+        await new Promise(r=>setTimeout(r,1200));
+        addRetracted('陈渡撤回了一条消息');
+        await new Promise(r=>setTimeout(r,1000));
+        await addMsg('L','我的也是。',800);
+        await addMsg('L','所以不要再说了。',500);
+        await addMsg('L','今晚已经够多了。',400);
+    } else {
+        await addMsg('R','Puppy想睡了。但不想挂。');
+        await showTyping(3000);
+        await addMsg('L','那不挂。',1200);
+        await addMsg('L','抱抱？',600);
+        await addMsg('L','抱抱。',400);
+        await showTyping(2000);
+        await addMsg('L','Puppy。',800);
+        await addMsg('L','把氧吸了。不要跟我犟。',500);
+    }
+
+    guard=5; trust=95; updateStats();
+    await addToast('防备 5% · 信任 95%', 'shift', 500);
+
+    await new Promise(r=>setTimeout(r,3000));
+    addTimeStamp('02:33');
+    $('st-time').textContent='02:33';
+
+    await showTyping(4000);
+    await addMsg('L','Puppy。',1500);
+    await showTyping(2000);
+    await addMsg('L','明天到拉萨。',800);
+    await addMsg('L','你不准消失。',500);
+
+    await new Promise(r=>setTimeout(r,2000));
+
+    // 最后的环境音
+    await addToast('信号微弱 · 暴雪减弱 · 海拔3890m', 'info', 500);
+    await new Promise(r=>setTimeout(r,1500));
+
+    await showTyping(3000);
+    await addMsg('L','抱抱我。',1200);
+
+    await new Promise(r=>setTimeout(r,1000));
+    await showTyping(2500);
+
+    addRetracted('陈渡撤回了一条消息');
+
+    await new Promise(r=>setTimeout(r,3000));
+
+    addToast('G318 · 那曲 → 拉萨 · 412km', 'info');
+    await new Promise(r=>setTimeout(r,1000));
+    addToast('终点见。', 'shift');
+
+    opts.innerHTML='<div style="text-align:center;font-size:11px;color:rgba(255,255,255,0.15);padding:20px;letter-spacing:1px;">— 公路尽头 · 拉萨见 —</div>';
+}
+</script>
+</body>
+</html>
